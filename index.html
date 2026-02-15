@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Actividad 1 y 3 · Simulador de percepción visual</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-gradient: linear-gradient(145deg, #0b1120 0%, #03050c 100%);
+      --panel-bg: rgba(18, 25, 45, 0.85);
+      --panel-border: rgba(74, 144, 226, 0.25);
+      --accent: #ff7b3a;
+      --accent-soft: rgba(255, 123, 58, 0.15);
+      --accent-glow: rgba(255, 123, 58, 0.3);
+      --text: #ffffff;
+      --text-secondary: #a0b3d9;
+      --slider-track: #2a3650;
+      --slider-thumb: #ff7b3a;
+      --success: #4caf50;
+      --warning: #ffc107;
+      --error: #f44336;
+      --card-bg: rgba(10, 20, 35, 0.6);
+      --hint-color: #ffd966;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1400px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #ffffff 0%, #a0b3d9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--text-secondary);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      margin-bottom: 2rem;
+      font-size: 1rem;
+      border-left: 3px solid var(--accent);
+      padding-left: 1rem;
+    }
+
+    /* Grid principal */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Sección del cartel */
+    .poster-section {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 1.5rem;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .poster-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1/1;
+      background: #000;
+    }
+
+    .poster-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: filter 0.2s ease;
+      pointer-events: none;
+    }
+
+    .poster-badge {
+      position: absolute;
+      bottom: 1rem;
+      left: 1rem;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      font-size: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+    }
+
+    .layer-indicator {
+      display: flex;
+      gap: 0.5rem;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .layer-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      opacity: 0.3;
+      transition: all 0.2s ease;
+    }
+
+    .layer-dot.active {
+      background: var(--accent);
+      opacity: 1;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* Panel de control */
+    .control-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      border: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .panel-header h2 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .reset-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 123, 58, 0.2);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    /* Control general de daltonismo - AHORA CON TODOS LOS BOTONES FUNCIONALES */
+    .general-control {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 1rem;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--accent);
+    }
+
+    .general-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    .filter-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .filter-buttons .btn-wide {
+      grid-column: span 3;
+    }
+
+    .filter-btn {
+      padding: 0.6rem 0.5rem;
+      border-radius: 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--text);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--accent);
+      background: rgba(255, 123, 58, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .filter-info {
+      margin-top: 0.8rem;
+      font-size: 0.7rem;
+      color: var(--hint-color);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.5rem;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 1rem;
+    }
+
+    /* Controles de capas */
+    .layers-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+
+    .layers-container::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .layers-container::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+    }
+
+    .layers-container::-webkit-scrollbar-thumb {
+      background: var(--accent);
+      border-radius: 10px;
+    }
+
+    .layer-control-item {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 1rem;
+      padding: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      transition: all 0.2s ease;
+    }
+
+    .layer-control-item:hover {
+      border-color: var(--accent);
+      background: rgba(255, 123, 58, 0.05);
+    }
+
+    .layer-control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .layer-name {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 400;
+    }
+
+    .layer-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* Colores distintivos para cada capa */
+    .layer-color-1 { background: #9b59b6; } /* Marca - púrpura */
+    .layer-color-2 { background: #f1c40f; } /* QR/CTA - amarillo */
+    .layer-color-3 { background: #ff7b3a; } /* Tipografía - naranja */
+	.layer-color-4 { background: #ffffff; } /* Línea gris - blanco con borde */
+    .layer-color-5 { background: #50c878; } /* Personaje - verde */
+    .layer-color-6 { background: #4a90e2; } /* Fondo Degradado - azul */
+
+
+    .layer-tag {
+      font-size: 0.65rem;
+      color: var(--accent);
+      background: rgba(255, 123, 58, 0.15);
+      padding: 0.2rem 0.5rem;
+      border-radius: 1rem;
+      letter-spacing: 0.02em;
+      font-weight: 400;
+    }
+
+    .layer-value {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: rgba(0, 0, 0, 0.3);
+      padding: 0.2rem 0.5rem;
+      border-radius: 1rem;
+      font-weight: 400;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 5px;
+      -webkit-appearance: none;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--value, 0%), var(--slider-track) var(--value, 0%));
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      background: white;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+      transition: transform 0.1s ease;
+    }
+
+    /* Hints en amarillo, tamaño pequeño, sin bold */
+    .layer-hint {
+      font-size: 0.7rem;
+      color: var(--hint-color);
+      margin-top: 0.3rem;
+      line-height: 1.3;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+
+    /* Formulario de reflexión */
+    .reflexion-section {
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      border-radius: 2rem;
+      padding: 2rem;
+      border: 1px solid var(--panel-border);
+      margin-top: 1rem;
+    }
+
+    .reflexion-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .reflexion-icon {
+      font-size: 2rem;
+      background: var(--accent-soft);
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid var(--accent);
+    }
+
+    .reflexion-header h2 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .reflexion-quote {
+      background: rgba(0, 0, 0, 0.3);
+      border-left: 4px solid var(--accent);
+      padding: 1.2rem 1.5rem;
+      border-radius: 1rem;
+      margin-bottom: 2rem;
+      font-style: italic;
+      color: var(--text-secondary);
+    }
+
+    .reflexion-quote p {
+      font-size: 1.1rem;
+      line-height: 1.6;
+    }
+
+    .reflexion-quote strong {
+      color: var(--accent);
+      font-style: normal;
+    }
+
+    /* Datos del estudiante */
+    .student-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .input-group label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .input-group input {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1rem;
+      padding: 0.8rem 1.2rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    /* Grid de preguntas */
+    .questions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 900px) {
+      .questions-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .questions-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .question-card {
+      background: rgba(10, 20, 35, 0.5);
+      border-radius: 1.2rem;
+      padding: 1.2rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .question-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    .question-card label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .question-text {
+      font-weight: 500;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .answer-hint {
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 0.8rem;
+      border-radius: 0.8rem;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      resize: vertical;
+      min-height: 100px;
+      transition: all 0.2s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .char-counter {
+      text-align: right;
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 0.3rem;
+    }
+
+    /* Ejemplos de respuestas */
+    .examples-section {
+      margin: 1.5rem 0;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 1rem;
+    }
+
+    .examples-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    .example-bubbles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    .example-bubble {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 2rem;
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .example-bubble:hover {
+      background: var(--accent);
+      color: white;
+      transform: scale(1.02);
+    }
+
+    /* Gráfico de polaridades de Osgood */
+    .osgood-section {
+      margin: 2rem 0;
+      padding: 1.5rem;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 1.5rem;
+    }
+
+    .osgood-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .osgood-title h3 {
+      margin: 0;
+    }
+
+    .osgood-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+      justify-content: center;
+    }
+
+    .polarity-chart {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      flex: 1;
+      min-width: 300px;
+    }
+
+    .polarity-item {
+      margin-bottom: 2rem;
+      position: relative;
+    }
+
+    .polarity-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .polarity-left-label {
+      color: #ff6b6b;
+      font-size: 0.9rem;
+      font-weight: 500;
+      flex: 1;
+      text-align: left;
+    }
+
+    .polarity-right-label {
+      color: #4caf50;
+      font-size: 0.9rem;
+      font-weight: 500;
+      flex: 1;
+      text-align: right;
+    }
+
+    .polarity-value-badge {
+      background: var(--accent);
+      color: white;
+      padding: 0.2rem 0.8rem;
+      border-radius: 1rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-width: 50px;
+      text-align: center;
+      margin: 0 0.5rem;
+    }
+
+    .polarity-description {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      font-size: 0.65rem;
+      color: var(--hint-color);
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+
+    .polarity-bar-container {
+      width: 100%;
+      height: 40px;
+      position: relative;
+      margin: 5px 0;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .polarity-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: linear-gradient(90deg, #ff6b6b 0%, #f1c40f 50%, #4caf50 100%);
+      border-radius: 4px;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .polarity-marker {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      background: white;
+      border: 3px solid var(--accent);
+      border-radius: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      box-shadow: 0 0 15px var(--accent-glow);
+      z-index: 10;
+      transition: box-shadow 0.1s ease;
+      touch-action: none;
+      -webkit-user-drag: element;
+    }
+
+    .polarity-marker:active {
+      cursor: grabbing;
+      box-shadow: 0 0 25px var(--accent);
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    .polarity-marker.dragging {
+      box-shadow: 0 0 30px var(--accent);
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+
+    .osgood-description {
+      text-align: center;
+      margin-top: 1rem;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+
+    /* Botones de acción */
+    .action-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.8rem 2rem;
+      border-radius: 2rem;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: #ff8f4c;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px var(--accent-glow);
+    }
+
+    .btn-success {
+      background: #4caf50;
+      color: white;
+      border: none;
+    }
+
+    .btn-success:hover {
+      background: #5db95d;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+    }
+
+    .btn-warning {
+      background: #f1c40f;
+      color: #1a2634;
+      border: none;
+    }
+
+    .btn-warning:hover {
+      background: #ffd452;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .toast-message {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--success);
+      color: white;
+      padding: 1rem 2rem;
+      border-radius: 2rem;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    .toast-message.show {
+      opacity: 1;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 2.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      width: 100%;
+      max-width: 1400px;
+    }
+
+    .footer strong {
+      color: var(--accent);
+    }
+
+    /* Ajustes para scroll en móviles */
+    @media (max-width: 768px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+      
+      .layers-container {
+        max-height: 350px;
+      }
+      
+      .filter-buttons {
+        grid-template-columns: 1fr;
+      }
+      
+      .filter-buttons .btn-wide {
+        grid-column: span 1;
+      }
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<div class="container">
+  <h1>Actividad 1 y 3 · Simulador de percepción visual</h1>
+  <div class="subtitle">Semana 5: Experimentación y reflexión crítica sobre percepción visual</div>
+
+  <!-- Dashboard con simulador -->
+  <div class="dashboard">
+    <!-- Sección del cartel (simulador) - CON 6 IMÁGENES DIFERENTES -->
+    <div class="poster-section">
+      <div class="poster-frame" id="posterFrame">
+        <!-- Capas en orden inverso (la 6 es la más profunda, la 1 la superior) -->
+        <img id="layer1" class="poster-layer" src="Respuesta-4_1a.png" alt="Capa 1 - Marca" loading="lazy" style="z-index: 6">
+        <img id="layer2" class="poster-layer" src="Respuesta-4_3a.png" alt="Capa 2 - Código QR / CTA" loading="lazy" style="z-index: 5">
+        <img id="layer3" class="poster-layer" src="Respuesta-4_2a.png" alt="Capa 3 - Tipografía / mensaje" loading="lazy" style="z-index: 4">
+	<img id="layer4" class="poster-layer" src="Respuesta-4_4a.png" alt="Capa 4 - Linea gris" loading="lazy" style="z-index: 3">
+	<img id="layer5" class="poster-layer" src="Respuesta-4_5a.png" alt="Capa 5 - Personaje" loading="lazy" style="z-index: 2">
+        <img id="layer6" class="poster-layer" src="Respuesta-4_6a.png" alt="Capa 6 - Fondo Degradado" loading="lazy" style="z-index: 1">
+        <div class="poster-badge" id="activeLayerIndicator">Capa activa: ninguna</div>
+      </div>
+      <div class="layer-indicator" id="layerIndicator">
+        <span class="layer-dot" data-layer="1"></span>
+        <span class="layer-dot" data-layer="2"></span>
+        <span class="layer-dot" data-layer="3"></span>
+        <span class="layer-dot" data-layer="4"></span>
+        <span class="layer-dot" data-layer="5"></span>
+        <span class="layer-dot" data-layer="6"></span>
+      </div>
+    </div>
+
+    <!-- Panel de control del simulador - CON 6 CAPAS Y CONTROL GENERAL DE DALTONISMO (AHORA COMPLETO) -->
+    <div class="control-panel">
+      <div class="panel-header">
+        <h2>Control de enfoque por capas</h2>
+        <button class="reset-btn" onclick="resetAllBlur()">Restaurar todo</button>
+      </div>
+
+      <!-- NUEVO: Control general para daltonismo - AHORA CON LOS 5 FILTROS FUNCIONALES -->
+      <div class="general-control">
+        <div class="general-title">
+          <span>👁️</span>
+          <span>Simulación de daltonismo (filtros sobre toda la imagen)</span>
+        </div>
+        <div class="filter-buttons">
+          <button class="filter-btn" id="filter-normal" onclick="setColorFilter('normal')">🌓 Normal</button>
+          <button class="filter-btn" id="filter-protanopia" onclick="setColorFilter('protanopia')">🔴 Protanopia</button>
+          <button class="filter-btn" id="filter-deuteranopia" onclick="setColorFilter('deuteranopia')">🟢 Deuteranopia</button>
+          <button class="filter-btn" id="filter-tritanopia" onclick="setColorFilter('tritanopia')">🔵 Tritanopia</button>
+          <button class="filter-btn" id="filter-achromatopsia" onclick="setColorFilter('achromatopsia')">⚫ Acromatopsia</button>
+        </div>
+        <div class="filter-info">
+          <span>💡</span>
+          <span>Los filtros simulan cómo perciben los colores personas con diferentes tipos de daltonismo. Útil para diseñar pensando en accesibilidad visual.</span>
+        </div>
+      </div>
+
+      <div class="layers-container" id="layersContainer"></div>
+      <div class="analysis-section" style="margin-top:0.5rem; background:rgba(0,0,0,0.15); padding:0.8rem; border-radius:0.8rem;">
+        <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:0.3rem;">💡 <strong>Consejo:</strong> Desenfoca distintas capas y aplica filtros de daltonismo para evaluar la accesibilidad visual del diseño.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECCIÓN DE REFLEXIÓN CRÍTICA - ACTIVIDAD 3 -->
+  <div class="reflexion-section" id="reflexion">
+    <div class="reflexion-header">
+      <div class="reflexion-icon">🤔</div>
+      <div>
+        <h2>Actividad 3 – Reflexión crítica</h2>
+        <p style="color:var(--text-secondary);">Analiza cómo la percepción varía según contexto cultural y condiciones visuales</p>
+      </div>
+    </div>
+
+    <!-- Cita del docente -->
+    <div class="reflexion-quote">
+      <p>
+        <strong>Pregunta:</strong> "Si la percepción no es automática, sino que depende de conocimientos previos y contexto cultural, ¿qué riesgos tiene diseñar asumiendo que 'todos ven lo mismo'? ¿Cómo diseñarían para audiencias de diferentes culturas o con discapacidades visuales (daltonismo, baja visión)?"
+      </p>
+    </div>
+
+    <!-- Datos del estudiante -->
+    <div class="student-info">
+      <div class="input-group">
+        <label><span>👤</span> Nombres y apellidos</label>
+        <input type="text" id="studentName" placeholder="Ej: Juan Pérez García" maxlength="100">
+      </div>
+      <div class="input-group">
+        <label><span>📧</span> Correo electrónico</label>
+        <input type="email" id="studentEmail" placeholder="Ej: estudiante@ejemplo.com" maxlength="100">
+      </div>
+    </div>
+
+    <!-- Formulario de preguntas -->
+    <form id="reflexionForm" onsubmit="submitReflexion(event)">
+      <!-- Grid de 3 preguntas -->
+      <div class="questions-grid">
+        <!-- Pregunta 1: Riesgos de asumir percepción universal -->
+        <div class="question-card">
+          <label>Pregunta 1 · Riesgos</label>
+          <div class="question-text">
+            ¿Qué riesgos tiene diseñar asumiendo que "todos ven lo mismo"?
+          </div>
+          <div class="answer-hint">
+            <span>💡</span> Ejemplo: "Excluir a personas con diferente contexto cultural"
+          </div>
+          <textarea 
+            id="q1" 
+            placeholder="Escribe tu reflexión aquí..." 
+            maxlength="300"
+            oninput="updateCounter('q1-counter', this.value.length, 300)"
+          ></textarea>
+          <div class="char-counter" id="q1-counter">0/300</div>
+        </div>
+
+        <!-- Pregunta 2: Diseño para diferentes culturas -->
+        <div class="question-card">
+          <label>Pregunta 2 · Diversidad cultural</label>
+          <div class="question-text">
+            ¿Cómo diseñarían para audiencias de diferentes culturas?
+          </div>
+          <div class="answer-hint">
+            <span>💡</span> Ejemplo: "Investigar significados culturales de colores y símbolos"
+          </div>
+          <textarea 
+            id="q2" 
+            placeholder="Escribe tu reflexión aquí..." 
+            maxlength="300"
+            oninput="updateCounter('q2-counter', this.value.length, 300)"
+          ></textarea>
+          <div class="char-counter" id="q2-counter">0/300</div>
+        </div>
+
+        <!-- Pregunta 3: Diseño para discapacidades visuales -->
+        <div class="question-card">
+          <label>Pregunta 3 · Accesibilidad visual</label>
+          <div class="question-text">
+            ¿Cómo diseñarían para personas con daltonismo o baja visión?
+          </div>
+          <div class="answer-hint">
+            <span>💡</span> Ejemplo: "Usar contraste alto y no depender solo del color"
+          </div>
+          <textarea 
+            id="q3" 
+            placeholder="Escribe tu reflexión aquí..." 
+            maxlength="300"
+            oninput="updateCounter('q3-counter', this.value.length, 300)"
+          ></textarea>
+          <div class="char-counter" id="q3-counter">0/300</div>
+        </div>
+      </div>
+
+      <!-- Ejemplos de respuestas esperadas (para inspirar) -->
+      <div class="examples-section">
+        <div class="examples-title">
+          <span>📋</span>
+          <span>Ejemplos de respuestas que demuestran comprensión crítica (haz clic para usar):</span>
+        </div>
+        <div class="example-bubbles">
+          <span class="example-bubble" onclick="useExample('q1', 'Excluir a personas con diferentes marcos culturales, malinterpretaciones del mensaje, y reforzar estereotipos sin intención.')">Riesgos</span>
+          <span class="example-bubble" onclick="useExample('q1', 'Asumir universalidad puede generar diseños que no conectan con audiencias diversas y perpetúan sesgos culturales.')">Sesgos culturales</span>
+          <span class="example-bubble" onclick="useExample('q2', 'Investigar significados culturales de colores, símbolos y gestos antes de diseñar; realizar pruebas con usuarios locales.')">Investigación cultural</span>
+          <span class="example-bubble" onclick="useExample('q2', 'Diseñar versiones adaptadas según región, evitando imágenes o conceptos que puedan ser ofensivos en ciertas culturas.')">Adaptación regional</span>
+          <span class="example-bubble" onclick="useExample('q3', 'Usar contraste alto, tipografía legible, no depender solo del color (añadir texturas o patrones) y probar con simuladores de daltonismo.')">Accesibilidad visual</span>
+          <span class="example-bubble" onclick="useExample('q3', 'Incluir descripciones alternativas, permitir ajustes de contraste y tamaño de texto, diseñar pensando en lectores de pantalla.')">Tecnología asistiva</span>
+        </div>
+      </div>
+
+      <!-- Gráfico interactivo de polaridades de Osgood -->
+      <div class="osgood-section">
+        <div class="osgood-title">
+          <span>📊</span>
+          <h3>Perfil de polaridades de Osgood</h3>
+          <span style="font-size:0.8rem; color:var(--text-secondary); margin-left:auto;">Haz clic o arrastra los marcadores para ajustar</span>
+        </div>
+        <div class="osgood-grid">
+          <div class="polarity-chart">
+            <!-- Dimensión 1: Riesgos → Seguridad / Certeza -->
+            <div class="polarity-item">
+              <div class="polarity-labels">
+                <span class="polarity-left-label">Riesgos</span>
+                <span class="polarity-value-badge" id="dim1-value">0.00</span>
+                <span class="polarity-right-label">Seguridad / Certeza</span>
+              </div>
+              <div class="polarity-description">
+                <span>Diseño sin considerar diversidad</span>
+                <span>Diseño inclusivo y validado</span>
+              </div>
+              <div class="polarity-bar-container" id="dim1-container" 
+                   onmousedown="startDrag(event, 'dim1')"
+                   onmousemove="duringDrag(event, 'dim1')"
+                   onmouseup="stopDrag()"
+                   onmouseleave="stopDrag()"
+                   onclick="handleBarClick(event, 'dim1')">
+                <div class="polarity-bar-bg"></div>
+                <div class="polarity-marker" id="dim1-marker" style="left:0%" 
+                     data-dimension="dim1"></div>
+              </div>
+            </div>
+
+            <!-- Dimensión 2: Sesgos culturales → Neutralidad cultural / Objetividad cultural -->
+            <div class="polarity-item">
+              <div class="polarity-labels">
+                <span class="polarity-left-label">Sesgos culturales</span>
+                <span class="polarity-value-badge" id="dim2-value">0.00</span>
+                <span class="polarity-right-label">Neutralidad cultural / Objetividad cultural</span>
+              </div>
+              <div class="polarity-description">
+                <span>Diseño etnocéntrico</span>
+                <span>Diseño culturalmente neutral</span>
+              </div>
+              <div class="polarity-bar-container" id="dim2-container" 
+                   onmousedown="startDrag(event, 'dim2')"
+                   onmousemove="duringDrag(event, 'dim2')"
+                   onmouseup="stopDrag()"
+                   onmouseleave="stopDrag()"
+                   onclick="handleBarClick(event, 'dim2')">
+                <div class="polarity-bar-bg"></div>
+                <div class="polarity-marker" id="dim2-marker" style="left:0%" 
+                     data-dimension="dim2"></div>
+              </div>
+            </div>
+
+            <!-- Dimensión 3: Investigación cultural → Ignorancia cultural / Desconocimiento cultural -->
+            <div class="polarity-item">
+              <div class="polarity-labels">
+                <span class="polarity-left-label">Investigación cultural</span>
+                <span class="polarity-value-badge" id="dim3-value">0.00</span>
+                <span class="polarity-right-label">Ignorancia cultural / Desconocimiento cultural</span>
+              </div>
+              <div class="polarity-description">
+                <span>Diseño informado</span>
+                <span>Diseño sin investigación previa</span>
+              </div>
+              <div class="polarity-bar-container" id="dim3-container" 
+                   onmousedown="startDrag(event, 'dim3')"
+                   onmousemove="duringDrag(event, 'dim3')"
+                   onmouseup="stopDrag()"
+                   onmouseleave="stopDrag()"
+                   onclick="handleBarClick(event, 'dim3')">
+                <div class="polarity-bar-bg"></div>
+                <div class="polarity-marker" id="dim3-marker" style="left:0%" 
+                     data-dimension="dim3"></div>
+              </div>
+            </div>
+
+            <!-- Dimensión 4: Adaptación regional → Estandarización global / Uniformidad universal -->
+            <div class="polarity-item">
+              <div class="polarity-labels">
+                <span class="polarity-left-label">Adaptación regional</span>
+                <span class="polarity-value-badge" id="dim4-value">0.50</span>
+                <span class="polarity-right-label">Estandarización global / Uniformidad universal</span>
+              </div>
+              <div class="polarity-description">
+                <span>Diseño localizado</span>
+                <span>Diseño global homogéneo</span>
+              </div>
+              <div class="polarity-bar-container" id="dim4-container" 
+                   onmousedown="startDrag(event, 'dim4')"
+                   onmousemove="duringDrag(event, 'dim4')"
+                   onmouseup="stopDrag()"
+                   onmouseleave="stopDrag()"
+                   onclick="handleBarClick(event, 'dim4')">
+                <div class="polarity-bar-bg"></div>
+                <div class="polarity-marker" id="dim4-marker" style="left:50%" 
+                     data-dimension="dim4"></div>
+              </div>
+            </div>
+
+            <!-- Dimensión 5: Accesibilidad visual → Inaccesibilidad visual / Exclusión visual -->
+            <div class="polarity-item">
+              <div class="polarity-labels">
+                <span class="polarity-left-label">Accesibilidad visual</span>
+                <span class="polarity-value-badge" id="dim5-value">0.50</span>
+                <span class="polarity-right-label">Inaccesibilidad visual / Exclusión visual</span>
+              </div>
+              <div class="polarity-description">
+                <span>Diseño accesible</span>
+                <span>Diseño excluyente</span>
+              </div>
+              <div class="polarity-bar-container" id="dim5-container" 
+                   onmousedown="startDrag(event, 'dim5')"
+                   onmousemove="duringDrag(event, 'dim5')"
+                   onmouseup="stopDrag()"
+                   onmouseleave="stopDrag()"
+                   onclick="handleBarClick(event, 'dim5')">
+                <div class="polarity-bar-bg"></div>
+                <div class="polarity-marker" id="dim5-marker" style="left:50%" 
+                     data-dimension="dim5"></div>
+              </div>
+            </div>
+
+            <!-- Dimensión 6: Tecnología asistiva → Tecnología convencional / Tecnología no adaptada -->
+            <div class="polarity-item">
+              <div class="polarity-labels">
+                <span class="polarity-left-label">Tecnología asistiva</span>
+                <span class="polarity-value-badge" id="dim6-value">0.00</span>
+                <span class="polarity-right-label">Tecnología convencional / Tecnología no adaptada</span>
+              </div>
+              <div class="polarity-description">
+                <span>Diseño con soporte adaptativo</span>
+                <span>Diseño sin adaptaciones</span>
+              </div>
+              <div class="polarity-bar-container" id="dim6-container" 
+                   onmousedown="startDrag(event, 'dim6')"
+                   onmousemove="duringDrag(event, 'dim6')"
+                   onmouseup="stopDrag()"
+                   onmouseleave="stopDrag()"
+                   onclick="handleBarClick(event, 'dim6')">
+                <div class="polarity-bar-bg"></div>
+                <div class="polarity-marker" id="dim6-marker" style="left:0%" 
+                     data-dimension="dim6"></div>
+              </div>
+            </div>
+          </div>
+          
+          <div style="flex:1; min-width:250px; padding:1.5rem; background:rgba(255,255,255,0.02); border-radius:1rem;">
+            <p style="color:var(--text-secondary); margin-bottom:1rem;"><strong>📊 ¿Qué mide este perfil?</strong></p>
+            <p style="font-size:0.85rem; color:var(--text-secondary); line-height:1.6; margin-bottom:1rem;">El <strong>diferencial semántico de Osgood</strong> adaptado evalúa la posición del diseño frente a polaridades conceptuales:</p>
+            <ul style="margin-top:0.5rem; margin-left:1.2rem; font-size:0.8rem; color:var(--text-secondary);">
+              <li><strong style="color:#ff6b6b;">Riesgos</strong> → <strong style="color:#4caf50;">Seguridad / Certeza</strong></li>
+              <li><strong style="color:#ff6b6b;">Sesgos culturales</strong> → <strong style="color:#4caf50;">Neutralidad cultural / Objetividad cultural</strong></li>
+              <li><strong style="color:#ff6b6b;">Investigación cultural</strong> → <strong style="color:#4caf50;">Ignorancia cultural / Desconocimiento cultural</strong></li>
+              <li><strong style="color:#ff6b6b;">Adaptación regional</strong> → <strong style="color:#4caf50;">Estandarización global / Uniformidad universal</strong></li>
+              <li><strong style="color:#ff6b6b;">Accesibilidad visual</strong> → <strong style="color:#4caf50;">Inaccesibilidad visual / Exclusión visual</strong></li>
+              <li><strong style="color:#ff6b6b;">Tecnología asistiva</strong> → <strong style="color:#4caf50;">Tecnología convencional / Tecnología no adaptada</strong></li>
+            </ul>
+            <p style="margin-top:1rem; font-size:0.8rem; color:var(--accent);">Haz clic en cualquier punto de las barras o arrastra los marcadores para indicar dónde se ubica tu percepción del diseño en cada polaridad.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="action-buttons">
+        <button type="button" class="btn" onclick="clearForm()">🗑️ Limpiar campos</button>
+        <button type="button" class="btn btn-success" onclick="generatePDF()">📄 Generar PDF</button>
+        <button type="button" class="btn btn-primary" onclick="sendEmail()">📧 Enviar a c12139@utp.edu.pe</button>
+        <button type="submit" class="btn btn-primary">✅ Enviar reflexiones</button>
+      </div>
+    </form>
+
+    <!-- Mensaje de confirmación (toast) -->
+    <div id="toast" class="toast-message">✅ Reflexiones enviadas con éxito</div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <p><strong>Docente:</strong> Mg Mario Quiroz</p>
+  <p><strong>Curso:</strong> Semiótica de la Imagen · 2026 · Semana 5</p>
+</footer>
+
+<!-- Filtros SVG para simulación de daltonismo (MEJORADOS) -->
+<svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Filtro para protanopia (deficiencia en rojo) - Matriz mejorada -->
+    <filter id="protanopia-filter">
+      <feColorMatrix type="matrix" values="0.567, 0.433, 0, 0, 0
+                                             0.558, 0.442, 0, 0, 0
+                                             0, 0.242, 0.758, 0, 0
+                                             0, 0, 0, 1, 0"/>
+    </filter>
+    <!-- Filtro para deuteranopia (deficiencia en verde) - Matriz mejorada -->
+    <filter id="deuteranopia-filter">
+      <feColorMatrix type="matrix" values="0.625, 0.375, 0, 0, 0
+                                             0.7, 0.3, 0, 0, 0
+                                             0, 0.3, 0.7, 0, 0
+                                             0, 0, 0, 1, 0"/>
+    </filter>
+    <!-- Filtro para tritanopia (deficiencia en azul) - Matriz mejorada -->
+    <filter id="tritanopia-filter">
+      <feColorMatrix type="matrix" values="0.95, 0.05, 0, 0, 0
+                                             0, 0.433, 0.567, 0, 0
+                                             0, 0.475, 0.525, 0, 0
+                                             0, 0, 0, 1, 0"/>
+    </filter>
+  </defs>
+</svg>
+
+<script>
+  // ========== CONFIGURACIÓN DE CAPAS DEL SIMULADOR ==========
+  const layers = [
+    { id: 1, name: 'Marca', hint: 'Detalle que ayuda a dirigir la mirada; observa cómo cambia al desenfocarlo.', color: '9b59b6', tag: 'Imagen 1a' },
+    { id: 2, name: 'Código QR / CTA', hint: 'Llamado a la acción; juega a enfocarlo al final del recorrido de la mirada.', color: 'f1c40f', tag: 'Imagen 2a' },
+    { id: 3, name: 'Tipografía / mensaje', hint: 'Mensaje principal “MATRÍCULAS ABIERTAS”; mantenlo nítido para reforzar jerarquía visual.', color: 'ff7b3a', tag: 'Imagen 3a' },
+    { id: 4, name: 'Línea gris', hint: 'Base neutra; al desenfocarla ligeramente, refuerza la sensación de profundidad.', color: 'ffffff', tag: 'Imagen 4a' },
+ { id: 5, name: 'Personaje / usuario', hint: 'Conexión emocional; suele funcionar bien nítido mientras el fondo se desenfoca.', color: '50c878', tag: 'Imagen 5a' },
+    { id: 6, name: 'Fondo Degradado', hint: 'Aporta atmósfera; un poco de blur ayuda a que el personaje y el texto destaquen.', color: '4a90e2', tag: 'Imagen 6a' }
+  ];
+
+  let blurValues = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+  let currentFilter = 'normal';
+
+  function initializeInterface() {
+    const layersContainer = document.getElementById('layersContainer');
+    if (!layersContainer) return;
+    
+    layersContainer.innerHTML = layers.map(layer => `
+      <div class="layer-control-item" data-layer="${layer.id}" id="control-${layer.id}">
+        <div class="layer-control-header">
+          <div class="layer-name">
+            <span class="layer-color layer-color-${layer.id}"></span>
+            <span>Capa ${layer.id} · ${layer.name}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span class="layer-tag">${layer.tag}</span>
+            <span class="layer-value" id="value-${layer.id}">0px</span>
+          </div>
+        </div>
+        <div class="slider-container">
+          <input type="range" 
+                 id="slider-${layer.id}"
+                 min="0" 
+                 max="12" 
+                 step="0.5"
+                 value="0"
+                 oninput="updateBlur(${layer.id}, this.value)"
+                 onmouseenter="highlightLayer(${layer.id})"
+                 onmouseleave="unhighlightLayer()">
+        </div>
+        <div class="layer-hint">${layer.hint}</div>
+      </div>
+    `).join('');
+    updateActiveLayer();
+  }
+
+  function updateBlur(layerId, value) {
+    const img = document.getElementById(`layer${layerId}`);
+    const valueDisplay = document.getElementById(`value-${layerId}`);
+    const slider = document.getElementById(`slider-${layerId}`);
+    
+    if (!img || !valueDisplay || !slider) return;
+
+    blurValues[layerId] = parseFloat(value);
+    
+    // Aplicar blur + filtro actual
+    applyFilterToLayer(img, layerId);
+    valueDisplay.textContent = `${value}px`;
+
+    const percentage = (value / 12) * 100;
+    slider.style.setProperty('--value', `${percentage}%`);
+    updateActiveLayer();
+  }
+
+  function updateActiveLayer() {
+    const layersEntries = Object.entries(blurValues);
+    const minBlur = Math.min(...Object.values(blurValues));
+    const activeLayers = layersEntries.filter(([_, value]) => value === minBlur).map(([id]) => parseInt(id));
+    
+    const dots = document.querySelectorAll('.layer-dot');
+    dots.forEach(dot => dot.classList.remove('active'));
+    
+    activeLayers.forEach(layerId => {
+      const dot = document.querySelector(`.layer-dot[data-layer="${layerId}"]`);
+      if (dot) dot.classList.add('active');
+    });
+
+    const badge = document.getElementById('activeLayerIndicator');
+    if (activeLayers.length === 0) {
+      badge.textContent = 'Capa activa: ninguna';
+    } else if (activeLayers.length === 1) {
+      const activeLayer = layers.find(l => l.id === activeLayers[0]);
+      badge.textContent = `Capa activa: ${activeLayer.name}`;
+    } else {
+      badge.textContent = `Múltiples capas activas (${activeLayers.length})`;
+    }
+  }
+
+  function highlightLayer(layerId) {
+    const control = document.getElementById(`control-${layerId}`);
+    const dots = document.querySelectorAll('.layer-dot');
+    if (control) control.style.borderColor = '#ff7b3a';
+    dots.forEach((dot, index) => {
+      if (index + 1 === layerId) {
+        dot.style.transform = 'scale(1.5)';
+        dot.style.opacity = '1';
+      }
+    });
+  }
+
+  function unhighlightLayer() {
+    const controls = document.querySelectorAll('.layer-control-item');
+    const dots = document.querySelectorAll('.layer-dot');
+    controls.forEach(c => c.style.borderColor = 'rgba(255, 255, 255, 0.03)');
+    dots.forEach(d => {
+      d.style.transform = 'scale(1)';
+      d.style.opacity = '';
+    });
+  }
+
+  function resetAllBlur() {
+    for (let i = 1; i <= 6; i++) {
+      const slider = document.getElementById(`slider-${i}`);
+      if (slider) {
+        slider.value = 0;
+        updateBlur(i, 0);
+      }
+    }
+  }
+
+  // ========== FUNCIÓN MEJORADA: CONTROL DE DALTONISMO CON TODOS LOS FILTROS ==========
+  function setColorFilter(filterType) {
+    currentFilter = filterType;
+    
+    // Actualizar clases de los botones
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    document.getElementById(`filter-${filterType}`).classList.add('active');
+    
+    // Aplicar filtro a todas las capas
+    for (let i = 1; i <= 6; i++) {
+      const img = document.getElementById(`layer${i}`);
+      if (!img) continue;
+      applyFilterToLayer(img, i);
+    }
+  }
+
+  function applyFilterToLayer(img, layerId) {
+    const blurValue = blurValues[layerId];
+    let filterString = `blur(${blurValue}px)`;
+    
+    // Añadir filtro de daltonismo según el tipo
+    switch(currentFilter) {
+      case 'protanopia':
+        filterString += ' url(#protanopia-filter)';
+        break;
+      case 'deuteranopia':
+        filterString += ' url(#deuteranopia-filter)';
+        break;
+      case 'tritanopia':
+        filterString += ' url(#tritanopia-filter)';
+        break;
+      case 'achromatopsia':
+        filterString += ' grayscale(1) contrast(1.2) brightness(0.9)';
+        break;
+      default:
+        // normal: solo blur
+        break;
+    }
+    
+    img.style.filter = filterString;
+  }
+
+  // ========== FUNCIONES DEL FORMULARIO ==========
+  function updateCounter(elementId, length, max) {
+    const counter = document.getElementById(elementId);
+    if (counter) {
+      counter.textContent = `${length}/${max}`;
+    }
+  }
+
+  function useExample(questionId, text) {
+    const textarea = document.getElementById(questionId);
+    if (textarea) {
+      textarea.value = text;
+      updateCounter(`${questionId}-counter`, text.length, 300);
+    }
+  }
+
+  function clearForm() {
+    document.getElementById('studentName').value = '';
+    document.getElementById('studentEmail').value = '';
+    document.getElementById('q1').value = '';
+    document.getElementById('q2').value = '';
+    document.getElementById('q3').value = '';
+    document.getElementById('q1-counter').textContent = '0/300';
+    document.getElementById('q2-counter').textContent = '0/300';
+    document.getElementById('q3-counter').textContent = '0/300';
+    
+    // Resetear gráfico de Osgood
+    resetOsgood();
+  }
+
+  function resetOsgood() {
+    setPolarity('dim1', 0.0);
+    setPolarity('dim2', 0.0);
+    setPolarity('dim3', 0.0);
+    setPolarity('dim4', 0.5);
+    setPolarity('dim5', 0.5);
+    setPolarity('dim6', 0.0);
+  }
+
+  function setPolarity(dimension, value) {
+    const marker = document.getElementById(`${dimension}-marker`);
+    const valueDisplay = document.getElementById(`${dimension}-value`);
+    
+    if (marker && valueDisplay) {
+      const percent = value * 100;
+      marker.style.left = `${percent}%`;
+      valueDisplay.textContent = value.toFixed(2);
+    }
+  }
+
+  // ========== SISTEMA DE ARRASTRE PARA OSGOOD ==========
+  let activeDrag = null;
+  let isDragging = false;
+
+  function startDrag(event, dimension) {
+    event.preventDefault();
+    activeDrag = dimension;
+    isDragging = true;
+    
+    const marker = document.getElementById(`${dimension}-marker`);
+    if (marker) {
+      marker.classList.add('dragging');
+    }
+    
+    updatePositionFromEvent(event, dimension);
+  }
+
+  function duringDrag(event, dimension) {
+    if (!isDragging || activeDrag !== dimension) return;
+    event.preventDefault();
+    updatePositionFromEvent(event, dimension);
+  }
+
+  function stopDrag() {
+    if (activeDrag) {
+      const marker = document.getElementById(`${activeDrag}-marker`);
+      if (marker) {
+        marker.classList.remove('dragging');
+      }
+    }
+    isDragging = false;
+    activeDrag = null;
+  }
+
+  function handleBarClick(event, dimension) {
+    if (isDragging) return;
+    updatePositionFromEvent(event, dimension);
+  }
+
+  function updatePositionFromEvent(event, dimension) {
+    const container = document.getElementById(`${dimension}-container`);
+    const rect = container.getBoundingClientRect();
+    
+    let x;
+    if (event.type === 'click' || event.type === 'mousedown' || event.type === 'mousemove') {
+      x = event.clientX - rect.left;
+    } else {
+      return;
+    }
+    
+    x = Math.max(0, Math.min(x, rect.width));
+    const percent = (x / rect.width) * 100;
+    const value = percent / 100;
+    
+    const marker = document.getElementById(`${dimension}-marker`);
+    const valueDisplay = document.getElementById(`${dimension}-value`);
+    
+    if (marker && valueDisplay) {
+      marker.style.left = `${percent}%`;
+      valueDisplay.textContent = value.toFixed(2);
+    }
+  }
+
+  function submitReflexion(event) {
+    event.preventDefault();
+    
+    const name = document.getElementById('studentName').value.trim();
+    const email = document.getElementById('studentEmail').value.trim();
+    const q1 = document.getElementById('q1').value.trim();
+    const q2 = document.getElementById('q2').value.trim();
+    const q3 = document.getElementById('q3').value.trim();
+
+    if (!name || !email || !q1 || !q2 || !q3) {
+      alert('Por favor, completa todos los campos (nombre, correo y tres preguntas) antes de enviar.');
+      return;
+    }
+
+    if (!email.includes('@') || !email.includes('.')) {
+      alert('Por favor, ingresa un correo electrónico válido.');
+      return;
+    }
+
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    
+    setTimeout(() => {
+      toast.classList.remove('show');
+    }, 3000);
+
+    console.log('Respuestas:', { name, email, q1, q2, q3 });
+  }
+
+  function sendEmail() {
+    const name = document.getElementById('studentName').value.trim();
+    const email = document.getElementById('studentEmail').value.trim();
+    const q1 = document.getElementById('q1').value.trim();
+    const q2 = document.getElementById('q2').value.trim();
+    const q3 = document.getElementById('q3').value.trim();
+    
+    if (!name || !email || !q1 || !q2 || !q3) {
+      alert('Por favor, completa todos los campos antes de enviar por correo.');
+      return;
+    }
+    
+    const dim1 = document.getElementById('dim1-value').textContent;
+    const dim2 = document.getElementById('dim2-value').textContent;
+    const dim3 = document.getElementById('dim3-value').textContent;
+    const dim4 = document.getElementById('dim4-value').textContent;
+    const dim5 = document.getElementById('dim5-value').textContent;
+    const dim6 = document.getElementById('dim6-value').textContent;
+    
+    const subject = encodeURIComponent(`Actividad 3 - Reflexión crítica - ${name}`);
+    const body = encodeURIComponent(
+      `Nombre: ${name}\n` +
+      `Correo: ${email}\n\n` +
+      `PREGUNTAS DE REFLEXIÓN:\n` +
+      `1. Riesgos de asumir percepción universal:\n${q1}\n\n` +
+      `2. Diseño para diferentes culturas:\n${q2}\n\n` +
+      `3. Diseño para discapacidades visuales:\n${q3}\n\n` +
+      `PERFIL DE OSGOOD:\n` +
+      `- Riesgos → Seguridad / Certeza: ${dim1}\n` +
+      `- Sesgos culturales → Neutralidad cultural: ${dim2}\n` +
+      `- Investigación cultural → Ignorancia cultural: ${dim3}\n` +
+      `- Adaptación regional → Estandarización global: ${dim4}\n` +
+      `- Accesibilidad visual → Inaccesibilidad visual: ${dim5}\n` +
+      `- Tecnología asistiva → Tecnología convencional: ${dim6}\n\n` +
+      `Filtro de daltonismo activo: ${currentFilter}\n\n` +
+      `Enviado desde el simulador de percepción visual - Semana 5`
+    );
+    
+    window.location.href = `mailto:c12139@utp.edu.pe?subject=${subject}&body=${body}`;
+    
+    const toast = document.getElementById('toast');
+    toast.textContent = '📧 Cliente de correo abierto';
+    toast.classList.add('show');
+    setTimeout(() => {
+      toast.classList.remove('show');
+      toast.textContent = '✅ Reflexiones enviadas con éxito';
+    }, 3000);
+  }
+
+  function generatePDF() {
+    const name = document.getElementById('studentName').value.trim();
+    const email = document.getElementById('studentEmail').value.trim();
+    const q1 = document.getElementById('q1').value.trim();
+    const q2 = document.getElementById('q2').value.trim();
+    const q3 = document.getElementById('q3').value.trim();
+    
+    if (!name || !email || !q1 || !q2 || !q3) {
+      alert('Por favor, completa todos los campos antes de generar el PDF.');
+      return;
+    }
+    
+    const dim1 = document.getElementById('dim1-value').textContent;
+    const dim2 = document.getElementById('dim2-value').textContent;
+    const dim3 = document.getElementById('dim3-value').textContent;
+    const dim4 = document.getElementById('dim4-value').textContent;
+    const dim5 = document.getElementById('dim5-value').textContent;
+    const dim6 = document.getElementById('dim6-value').textContent;
+    
+    html2canvas(document.querySelector('.dashboard')).then(canvas => {
+      const imgData = canvas.toDataURL('image/png');
+      
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      doc.setFontSize(18);
+      doc.setTextColor(255, 123, 58);
+      doc.text('Actividad 3 - Reflexión crítica', 20, 20);
+      
+      doc.setFontSize(12);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`Nombre: ${name}`, 20, 35);
+      doc.text(`Correo: ${email}`, 20, 42);
+      
+      const today = new Date();
+      const dateStr = today.toLocaleDateString('es-ES');
+      doc.text(`Fecha: ${dateStr}`, 20, 49);
+      doc.text(`Filtro activo: ${currentFilter}`, 20, 56);
+      
+      doc.setDrawColor(255, 123, 58);
+      doc.line(20, 63, 190, 63);
+      
+      doc.setFontSize(11);
+      doc.setTextColor(255, 123, 58);
+      doc.text('1. Riesgos de asumir percepción universal:', 20, 73);
+      doc.setTextColor(0, 0, 0);
+      const q1Lines = doc.splitTextToSize(q1, 170);
+      doc.text(q1Lines, 20, 80);
+      
+      let yPos = 80 + (q1Lines.length * 5);
+      
+      doc.setTextColor(255, 123, 58);
+      doc.text('2. Diseño para diferentes culturas:', 20, yPos + 5);
+      doc.setTextColor(0, 0, 0);
+      const q2Lines = doc.splitTextToSize(q2, 170);
+      doc.text(q2Lines, 20, yPos + 12);
+      
+      yPos = yPos + 12 + (q2Lines.length * 5);
+      
+      doc.setTextColor(255, 123, 58);
+      doc.text('3. Diseño para discapacidades visuales:', 20, yPos + 5);
+      doc.setTextColor(0, 0, 0);
+      const q3Lines = doc.splitTextToSize(q3, 170);
+      doc.text(q3Lines, 20, yPos + 12);
+      
+      yPos = yPos + 12 + (q3Lines.length * 5) + 10;
+      
+      doc.setTextColor(255, 123, 58);
+      doc.text('Perfil de polaridades de Osgood:', 20, yPos);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`• Riesgos → Seguridad / Certeza: ${dim1}`, 25, yPos + 7);
+      doc.text(`• Sesgos culturales → Neutralidad cultural: ${dim2}`, 25, yPos + 14);
+      doc.text(`• Investigación cultural → Ignorancia cultural: ${dim3}`, 25, yPos + 21);
+      doc.text(`• Adaptación regional → Estandarización global: ${dim4}`, 25, yPos + 28);
+      doc.text(`• Accesibilidad visual → Inaccesibilidad visual: ${dim5}`, 25, yPos + 35);
+      doc.text(`• Tecnología asistiva → Tecnología convencional: ${dim6}`, 25, yPos + 42);
+      
+      doc.addPage();
+      doc.setTextColor(255, 123, 58);
+      doc.text('Configuración del simulador utilizada:', 20, 20);
+      doc.text(`Filtro de daltonismo: ${currentFilter}`, 20, 30);
+      doc.addImage(imgData, 'PNG', 20, 40, 170, 170);
+      
+      doc.save(`Reflexion_${name.replace(/\s+/g, '_')}_Semana5.pdf`);
+    });
+  }
+
+  // Inicializar todo al cargar la página
+  document.addEventListener('DOMContentLoaded', () => {
+    initializeInterface();
+    
+    ['q1', 'q2', 'q3'].forEach(id => {
+      const textarea = document.getElementById(id);
+      if (textarea) {
+        updateCounter(`${id}-counter`, textarea.value.length, 300);
+      }
+    });
+    
+    resetOsgood();
+  });
+
+  // Exponer funciones globalmente
+  window.updateBlur = updateBlur;
+  window.resetAllBlur = resetAllBlur;
+  window.highlightLayer = highlightLayer;
+  window.unhighlightLayer = unhighlightLayer;
+  window.updateCounter = updateCounter;
+  window.useExample = useExample;
+  window.clearForm = clearForm;
+  window.submitReflexion = submitReflexion;
+  window.sendEmail = sendEmail;
+  window.generatePDF = generatePDF;
+  window.startDrag = startDrag;
+  window.duringDrag = duringDrag;
+  window.stopDrag = stopDrag;
+  window.handleBarClick = handleBarClick;
+  window.setColorFilter = setColorFilter;
+</script>
+</body>
+</html>
